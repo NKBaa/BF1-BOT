@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+/build/
+/dist/
+/release/
+/payload_v04*/
+/updated_client/
+/backups/
+/data/settings.json
+/data/config.txt
+/data/wallpaper.*
+/data/.plugin_cache/
+*.spec
+/reference_ui/

@@ -1,0 +1,59 @@
+{
+  "plugin_version": "5161504_Alpha_v0.4",
+  "source_zip": "BF1BOT_5161504_Alpha_v0.4.zip",
+  "source_zip_size": 2857017200,
+  "files": [
+    {
+      "name": "bf1_no_drm.exe",
+      "size": 61269352,
+      "sha256": "9191665B7E8221E9FFD759A5474AB75F68D5E421C8AD3F7A03B574E92CEE3373"
+    },
+    {
+      "name": "config.txt",
+      "size": 360,
+      "sha256": "F359BA8B76D3DC745967EDB3312FCD07866F0FD2E8462F7686C036DFF9C1CBDF"
+    },
+    {
+      "name": "dinput8.dll",
+      "size": 8683024,
+      "sha256": "B5D2334E66AA25A8F854F5CFA7F7D63EA49AA100FC20216C0E8E22DF6A035583"
+    },
+    {
+      "name": "navigation.bf1pack",
+      "size": 2820488845,
+      "sha256": "5096C6439AAD591C170ACBB1F1609A4E6C04B71448AEA654F40F5F06DB73CC90"
+    },
+    {
+      "name": "_说明.txt",
+      "size": 3016,
+      "sha256": "FCA4142ABAAEB6236CB7EC9C9316DD45711275C86267D5CE77D0511978EED298"
+    },
+    {
+      "name": "2042LSX.dll",
+      "size": 8328704,
+      "sha256": "08D08E7604D956DAF9A33715120A3C3A86460C8AD8736AEC63824E3F5C805D7B"
+    },
+    {
+      "name": "_JoinServer.bat",
+      "size": 50,
+      "sha256": "D4A9129171DA4FDEA0C917650388039E3B5EFA8C52536153DE4E06EBDE9AB8E0"
+    }
+  ],
+  "source_zip_sha256": "BA2BE4B5E1D594FDB5FB1370EA869C4E748D108A280D93C86AE7A59BD266BC14",
+  "repo": "NKBaa/BF1-BOT-Plugins",
+  "release_tag": "v0.4-alpha",
+  "parts": [
+    {
+      "name": "BF1BOT_5161504_Alpha_v0.4.zip.001",
+      "index": 1,
+      "size": 1468006400,
+      "sha256": "6F56FC08331655B216E0FBFF6F2ED84CBE17189B40E609BFCD8761BCB4CEB46F"
+    },
+    {
+      "name": "BF1BOT_5161504_Alpha_v0.4.zip.002",
+      "index": 2,
+      "size": 1389010800,
+      "sha256": "E2359218FAC3B562F4B8C7B10DD30AEA45DB5DC647EF72FB8B4190FDB41A59DF"
+    }
+  ]
+}

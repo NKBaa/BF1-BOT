@@ -1,0 +1,7 @@
+[
+  {"name":"轻量","Count":24,"BayonetCharge":1,"Enable60Hz":0},
+  {"name":"标准","Count":64,"BayonetCharge":1,"Enable60Hz":0},
+  {"name":"大战场","Count":128,"BayonetCharge":1,"Enable60Hz":0},
+  {"name":"刺刀混战","Count":64,"BayonetCharge":1,"Enable60Hz":0},
+  {"name":"极限 60Hz","Count":255,"BayonetCharge":1,"Enable60Hz":1}
+]

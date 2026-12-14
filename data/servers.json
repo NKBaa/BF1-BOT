@@ -1,0 +1,6 @@
+[
+  {"id":"v04-example","name":"v0.4 示例服务器","host":"172.19.163.2","port":25200,"mode":"示例","note":"来自 v0.4 的 _JoinServer.bat"},
+  {"id":"loopback","name":"本机回环测试服","host":"127.0.0.1","port":25200,"mode":"本机","note":"单机开服调试模板"},
+  {"id":"lan","name":"局域网联机模板","host":"192.168.1.100","port":25200,"mode":"局域网","note":"替换为主机的局域网地址"},
+  {"id":"community-a","name":"社区服模板 A","host":"127.0.0.1","port":25201,"mode":"模板","note":"填写实际服务器地址后使用"}
+]
