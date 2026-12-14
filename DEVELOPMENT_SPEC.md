@@ -147,7 +147,7 @@ Enable60Hz=0
   - 当客户端本地 `payload_v04/` 未就绪时，显示进度条与操作卡片：
     - `在线下载插件 (2.86 GB)`：从 `NKBaa/BF1-BOT-Plugins` Release `v0.4-alpha` 拉取 `plugin_manifest.json` 及 `.001`、`.002` 分卷（支持内置国内镜像 `https://ghfast.top/`、`https://gh-proxy.com/` 与 GitHub 直连自动回退），逐卷校验 SHA-256 后自动合并、校验总包哈希并解压至客户端 `payload_v04/`（建议提示客户端安装在与游戏同盘符）。
     - `导入本地压缩包`：弹出文件选择框选取本地已有的 `BF1BOT_5161504_Alpha_v0.4.zip`，校验 7 个文件完整性后直接释放到 `payload_v04/`。
-- **旧版残留与冲突隔离条**：扫描游戏目录中旧版 `BF1OFFLINE.exe`、`bf1bot.dll`、`bf1bot_tweaks.ini`、`bf1bot_spot.ini`、`_FUCK_EA_App.reg`、`preloader_l.dll` 等文件，支持 `一键隔离` 至 `_bf1_legacy_stash/` 并支持恢复。
+- **旧版残留与冲突隔离条**：扫描游戏目录中旧版 `BF1OFFLINE.exe`、`bf1bot.dll`、`bf1bot_tweaks.ini`、`bf1bot_spot.ini`、`_FUCK_EA_App.reg` 文件，支持 `一键隔离` 至 `_bf1_legacy_stash/` 并支持恢复。官方文件 `preloader_l.dll` 不参与扫描和隔离，支持恢复旧客户端曾隔离的同名文件，恢复时禁止覆盖现有文件。
 - **对称双模式卡片**：
   - `离线人机模式 (v0.4)`：将 `payload_v04/` 内的 7 个文件部署到《战地 1》根目录。对 `2.63 GB` 的 `navigation.bf1pack` 优先采用**同盘符 `os.replace` 秒级移动**（跨盘符时走流式拷贝并提示进度），并保留用户已有的 `config.txt` 和 `BF1Offline.db`。
   - `正版在线模式`：将游戏根目录下的 `bf1_no_drm.exe`、`dinput8.dll`、`2042LSX.dll`、`navigation.bf1pack` 等 v0.4 文件安全移回客户端暂存仓，恢复正版纯净目录状态（零残留），完整保留个人存档备份。

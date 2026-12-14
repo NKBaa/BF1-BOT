@@ -11,7 +11,9 @@ from .common import FileTransaction, read_json, sha256
 
 MANAGED = ("bf1_no_drm.exe", "dinput8.dll", "2042LSX.dll", "navigation.bf1pack", "_JoinServer.bat", "_说明.txt")
 LEGACY = ("BF1OFFLINE.exe", "bf1bot.dll", "bf1bot_tweaks.ini", "bf1bot_spot.ini",
-          "_FUCK_EA_App.reg", "preloader_l.dll")
+          "_FUCK_EA_App.reg")
+# preloader_l.dll is shipped by EA. Older clients may have quarantined it.
+RESTORABLE_LEGACY = (*LEGACY, "preloader_l.dll")
 
 
 class ModeManager:
@@ -89,7 +91,7 @@ class ModeManager:
     def status(self, downloader):
         game = self.game_dir(optional=True)
         installed = [name for name in MANAGED if game and (game / name).exists()]
-        legacy = [name for name in LEGACY if game and (game / name).exists()]
+        legacy = self.legacy_files()
         stash = bool(game and (game / "_bf1_legacy_stash").exists())
         verified, plugin_missing = downloader.verified_payload()
         if game is None:
@@ -108,7 +110,7 @@ class ModeManager:
                     missing_files=plugin_missing, legacy=legacy, stash_available=stash,
                     offline_active=bool(game and verified and all((game / n).is_file() for n in MANAGED[:4])),
                     online_active=bool(game and not installed and not legacy),
-                    client_version="1.0.0", attribution="NKBaa · 向 Misaka_Mikoto_01 与 icarusky 致敬",
+                    client_version="1.0.1", attribution="NKBaa · 向 Misaka_Mikoto_01 与 icarusky 致敬",
                     launch_connected=self.settings.get("connect_direct", False),
                     active_server=self.settings.get("active_server", ""))
 
@@ -200,7 +202,7 @@ class ModeManager:
             raise ValueError("游戏运行中，无法恢复文件")
         with FileTransaction(self.journal, job.report) as tx:
             for path in sorted(stash.iterdir()):
-                match = next((name for name in LEGACY if path.name.endswith("_" + name)), None)
+                match = next((name for name in RESTORABLE_LEGACY if path.name.endswith("_" + name)), None)
                 if not match:
                     continue
                 if (game / match).exists():

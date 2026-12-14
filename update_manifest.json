@@ -1,4 +1,4 @@
 {
-  "version": "1.0.0",
-  "notes": "BF1-BOT Windows 客户端初始版本"
+  "version": "1.0.1",
+  "notes": "修复官方 preloader_l.dll 被误报并隔离的问题，请使用 v1.0.1 安装包升级。"
 }

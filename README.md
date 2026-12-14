@@ -18,7 +18,7 @@ python main.py
 powershell -ExecutionPolicy Bypass -File installer/build_client.ps1
 ```
 
-`dist/BF1-BOT/` 包含独立客户端。`release/BF1-BOT-Setup-v1.0.0.exe` 是单文件安装包。在线插件资产位于 [BF1-BOT-Plugins Release](https://github.com/NKBaa/BF1-BOT-Plugins/releases/tag/v0.4-alpha)。
+`dist/BF1-BOT/` 包含独立客户端。`release/BF1-BOT-Setup-v1.0.1.exe` 是单文件安装包。在线插件资产位于 [BF1-BOT-Plugins Release](https://github.com/NKBaa/BF1-BOT-Plugins/releases/tag/v0.4-alpha)。
 
 ## 增量资源补丁
 
