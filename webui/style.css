@@ -53,7 +53,7 @@
 }
 
 /* v0.4 launcher controls */
-.launch-segment { align-self: center; flex: 0 0 auto; }
+.launch-segment { align-self: center; justify-self: end; }
 .launch-segment .winui-seg-btn { padding-inline: 7px; font-size: 11px; white-space: nowrap; }
 .inline-toggle { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 12px; }
 .launch-mode-hint { margin: 0; font-size: 11px; color: var(--text-sub); }
@@ -797,9 +797,11 @@ input::placeholder {
 
 .login-row-top {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
 }
+
+.login-row-top > input { min-width: 0; }
 
 .login-row-bottom {
   display: flex;
