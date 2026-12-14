@@ -12,6 +12,173 @@ const state = {
 };
 let dismissModal = null;
 let priorFocus = null;
+const selectControls = new Map();
+let openSelect = null;
+
+function closeSelect() {
+  if (!openSelect) return;
+  openSelect.trigger.setAttribute("aria-expanded", "false");
+  openSelect.trigger.removeAttribute("aria-activedescendant");
+  openSelect.menu.remove();
+  delete openSelect.menu;
+  openSelect = null;
+}
+
+function refreshSelects() {
+  for (const [select, control] of selectControls) {
+    if (!select.isConnected) {
+      if (openSelect === control) closeSelect();
+      selectControls.delete(select);
+      continue;
+    }
+    control.trigger.firstElementChild.textContent = select.selectedOptions[0]?.textContent || "请选择";
+    control.trigger.disabled = select.disabled;
+    if (select.disabled && openSelect === control) closeSelect();
+  }
+}
+
+function showSelect(control) {
+  closeSelect();
+  const {select, trigger} = control;
+  if (select.disabled) return;
+  const menu = document.createElement("div");
+  menu.className = "select-menu";
+  menu.id = trigger.getAttribute("aria-controls");
+  menu.setAttribute("role", "listbox");
+  menu.setAttribute("aria-label", trigger.getAttribute("aria-label"));
+  menu.onmousedown = event => event.preventDefault();
+  for (const [index, option] of Array.from(select.options).entries()) {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "select-option";
+    item.id = `${menu.id}-${index}`;
+    item.tabIndex = -1;
+    item.setAttribute("role", "option");
+    item.setAttribute("aria-selected", String(option.selected));
+    item.disabled = option.disabled;
+    item.textContent = option.textContent;
+    item.onclick = event => {
+      event.preventDefault();
+      closeSelect();
+      if (select.selectedIndex !== index) {
+        select.selectedIndex = index;
+        select.dispatchEvent(new Event("change", {bubbles: true}));
+      }
+      trigger.focus();
+    };
+    menu.append(item);
+  }
+  (trigger.closest(".modal-card") || document.body).append(menu);
+  const rect = trigger.getBoundingClientRect();
+  menu.style.width = `${rect.width}px`;
+  menu.style.left = `${Math.max(8, Math.min(rect.left, innerWidth - rect.width - 8))}px`;
+  const below = innerHeight - rect.bottom - 12;
+  const above = rect.top - 12;
+  const downward = below >= Math.min(menu.scrollHeight, 280) || below >= above;
+  menu.style.maxHeight = `${Math.min(280, Math.max(48, downward ? below : above))}px`;
+  menu.style.top = `${downward ? rect.bottom + 4 : rect.top - menu.offsetHeight - 4}px`;
+  Object.assign(control, {menu, active: Math.max(0, select.selectedIndex)});
+  openSelect = control;
+  trigger.setAttribute("aria-expanded", "true");
+  highlightSelect(control.active);
+}
+
+function highlightSelect(index) {
+  const control = openSelect;
+  if (!control) return;
+  control.active = index;
+  Array.from(control.menu.children).forEach((item, number) => item.classList.toggle("active", number === index));
+  const item = control.menu.children[index];
+  if (item) {
+    control.trigger.setAttribute("aria-activedescendant", item.id);
+    const top = item.offsetTop;
+    const bottom = top + item.offsetHeight;
+    if (top < control.menu.scrollTop) control.menu.scrollTop = top - 4;
+    if (bottom > control.menu.scrollTop + control.menu.clientHeight) {
+      control.menu.scrollTop = bottom - control.menu.clientHeight + 4;
+    }
+  }
+}
+
+function enhanceSelects() {
+  for (const select of $$("select.winui-select")) {
+    if (selectControls.has(select)) continue;
+    const label = select.labels[0];
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.id = select.id + "Trigger";
+    trigger.className = "select-trigger";
+    trigger.setAttribute("role", "combobox");
+    trigger.setAttribute("aria-haspopup", "listbox");
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.setAttribute("aria-controls", select.id + "Options");
+    trigger.setAttribute("aria-label", label?.textContent.trim() || select.getAttribute("aria-label"));
+    if (label) label.htmlFor = trigger.id;
+    select.hidden = true;
+    const value = document.createElement("span");
+    trigger.append(value);
+    select.after(trigger);
+    const control = {select, trigger};
+    selectControls.set(select, control);
+    trigger.onclick = event => {
+      event.preventDefault();
+      if (openSelect === control) closeSelect();
+      else showSelect(control);
+    };
+    let search = "";
+    let searchTime = 0;
+    trigger.onkeydown = event => {
+      if (event.key === "Tab") {
+        closeSelect();
+        return;
+      }
+      if (event.key === "Escape" && openSelect === control) {
+        event.preventDefault();
+        event.stopPropagation();
+        closeSelect();
+        return;
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+      if (!["ArrowDown", "ArrowUp", "Home", "End", "Enter", " "].includes(event.key) && event.key.length !== 1) return;
+      event.preventDefault();
+      const wasOpen = openSelect === control;
+      if (!wasOpen) showSelect(control);
+      if (!wasOpen && ["Enter", " "].includes(event.key)) return;
+      if (["Enter", " "].includes(event.key)) { control.menu.children[control.active]?.click(); return; }
+      const options = Array.from(select.options);
+      const enabled = options.map((option, index) => option.disabled ? -1 : index).filter(index => index >= 0);
+      const position = enabled.indexOf(control.active);
+      let index = control.active;
+      if (event.key === "ArrowDown") index = enabled[Math.min(enabled.length - 1, position + 1)];
+      else if (event.key === "ArrowUp") index = enabled[Math.max(0, position - 1)];
+      else if (event.key === "Home") index = enabled[0];
+      else if (event.key === "End") index = enabled.at(-1);
+      else {
+        search = Date.now() - searchTime < 700 ? search + event.key : event.key;
+        searchTime = Date.now();
+        const match = enabled.find(number => options[number].textContent.toLowerCase().startsWith(search.toLowerCase()));
+        if (match !== undefined) index = match;
+      }
+      if (index !== undefined) highlightSelect(index);
+    };
+    select.addEventListener("change", refreshSelects);
+  }
+  refreshSelects();
+}
+
+document.addEventListener("pointerdown", event => {
+  if (openSelect && !openSelect.menu.contains(event.target) &&
+      !openSelect.trigger.contains(event.target) && event.target.closest("label")?.control !== openSelect.trigger) {
+    closeSelect();
+  }
+});
+document.addEventListener("focusin", event => {
+  if (openSelect && event.target !== openSelect.trigger) closeSelect();
+});
+document.addEventListener("scroll", event => {
+  if (openSelect && !openSelect.menu.contains(event.target)) closeSelect();
+}, true);
+window.addEventListener("resize", closeSelect);
 
 async function api(path, body) {
   const options = {cache: "no-store"};
@@ -50,6 +217,7 @@ async function perform(path, body = {}, options = {}) {
 }
 
 function closeModal() {
+  closeSelect();
   $("#modalBackdrop").classList.add("hidden");
   dismissModal = null;
   priorFocus?.focus();
@@ -61,7 +229,8 @@ function modal(title, body, footer) {
   $("#modalBody").innerHTML = body;
   $("#modalFooter").innerHTML = footer;
   $("#modalBackdrop").classList.remove("hidden");
-  setTimeout(() => $("#modalBody input, #modalBody select, #modalFooter button")?.focus(), 0);
+  enhanceSelects();
+  setTimeout(() => $("#modalBody input, #modalBody .select-trigger, #modalFooter button")?.focus(), 0);
 }
 
 function info(title, body) {
@@ -81,6 +250,7 @@ function confirmAction(title, body, label = "确认") {
 }
 
 function navigate(page) {
+  closeSelect();
   state.page = page;
   $$(".rail-item").forEach(button => button.classList.toggle("active", button.dataset.page === page));
   $$(".page").forEach(section => section.classList.toggle("active", section.id === `page-${page}`));
@@ -114,6 +284,7 @@ function applyConfig(data) {
   toggles();
   renderPreset(data.preset);
   setLaunchMode(data.launch_mode || "offline");
+  refreshSelects();
 }
 
 async function loadConfig() {
@@ -145,6 +316,19 @@ async function saveSettings() {
     return;
   }
   const values = {...state.draft};
+  for (const input of $$("input[type='number'][data-config]")) {
+    if (!Object.hasOwn(values, input.dataset.config) || input.disabled || input.validity.valid) continue;
+    if (state.page === "console") {
+      const details = input.closest("details");
+      if (details) details.open = true;
+      input.reportValidity();
+    }
+    showSaveState("保存失败 · 请检查数值", "error");
+    const label = input.labels[0]?.querySelector("span")?.textContent || input.getAttribute("aria-label");
+    throw new Error(`${label}需为 ${input.min}–${input.max} 之间的整数`);
+  }
+  const compatibilityOnly = Object.keys(values).length > 0 &&
+    Object.keys(values).every(key => ["XPPerRank", "MaxRank"].includes(key));
   const save = async () => {
     try {
       const result = await api("/api/config/save", {...values,
@@ -153,7 +337,8 @@ async function saveSettings() {
         if (state.draft[key] === value) delete state.draft[key];
       }
       applyConfig(result.data);
-      showSaveState(Object.keys(state.draft).length ? "有未保存的更改" : "已保存 · 下次启动生效",
+      const message = compatibilityOnly ? "已保存 · Alpha 兼容配置" : "已保存 · 下次启动生效";
+      showSaveState(Object.keys(state.draft).length ? "有未保存的更改" : message,
         Object.keys(state.draft).length ? "dirty" : "saved");
     } catch (error) {
       showSaveState("保存失败 · 请重试", "error");
@@ -292,7 +477,7 @@ async function restoreDb() {
   await loadConfig();
   const backups = state.config.storage.backups;
   if (!backups.length) throw new Error("没有可恢复的进度备份");
-  modal("恢复进度备份", `<p>恢复前将自动备份当前进度。请先退出游戏。</p><select id="backupChoice" class="backup-choice">${backups.map(name => `<option>${escapeHtml(name)}</option>`).join("")}</select>`, '<button class="btn btn-surface btn-sm" id="restoreCancel">取消</button><button class="btn btn-accent btn-sm" id="restoreConfirm">恢复备份</button>');
+  modal("恢复进度备份", `<p>恢复前将自动备份当前进度。请先退出游戏。</p><select id="backupChoice" class="winui-select backup-choice" aria-label="进度备份">${backups.map(name => `<option>${escapeHtml(name)}</option>`).join("")}</select>`, '<button class="btn btn-surface btn-sm" id="restoreCancel">取消</button><button class="btn btn-accent btn-sm" id="restoreConfirm">恢复备份</button>');
   dismissModal = closeModal;
   $("#restoreCancel").onclick = closeModal;
   $("#restoreConfirm").onclick = guard(async () => {
@@ -360,7 +545,7 @@ function bind() {
     if ($("#modalBackdrop").classList.contains("hidden")) return;
     if (event.key === "Escape") dismissModal?.();
     if (event.key === "Tab") {
-      const focusable = Array.from($("#modalBackdrop").querySelectorAll("button, input, select, textarea")).filter(el => !el.disabled);
+      const focusable = Array.from($("#modalBackdrop").querySelectorAll("button, input, select, textarea")).filter(el => !el.disabled && el.tabIndex >= 0);
       if (event.shiftKey && document.activeElement === focusable[0]) { focusable.at(-1).focus(); event.preventDefault(); }
       else if (!event.shiftKey && document.activeElement === focusable.at(-1)) { focusable[0].focus(); event.preventDefault(); }
     }
@@ -387,7 +572,11 @@ function bind() {
     setLaunchMode(button.dataset.launchMode);
     editConfig({launch_mode: state.launchMode});
   });
-  $("#inpPlayerName").oninput = event => editConfig({Name: event.target.value});
+  $("#inpPlayerName").oninput = event => {
+    const value = event.target.value;
+    $('[data-config="Name"]').value = value;
+    editConfig({Name: value});
+  };
   $("#ovUnlock").onchange = event => {
     editConfig({UnlockAll: Number(event.target.checked)});
     $('[data-config="UnlockAll"]').checked = event.target.checked;
@@ -395,7 +584,6 @@ function bind() {
   };
   for (const id of ["#btnSavePlayer", "#btnSaveSettings"]) on(id, async () => {
     await saveSettings();
-    toast("设置已保存，下次启动游戏时生效");
   });
   on("#btnGameGuide", () => info("v0.4 局内指令说明", '<p>进入地图后使用聊天指令 <code>!setbot xx</code> 调整人机数量，最高 255 人。</p><p>按 Q 标记点位，队友人机会前往标记点。无线电请求医疗或弹药时，人机会尝试提供相应支援。</p><p>关闭全解以使用 Rank 渐进解锁。RSP 私服可在「联机服务器」设置 IP 和端口后直连启动。</p>'));
   on("#btnLaunch", async () => {
@@ -408,11 +596,14 @@ function bind() {
   });
   $$("[data-config]").forEach(input => input.oninput = input.onchange = () => {
     const key = input.dataset.config;
-    const value = input.type === "checkbox" ? Number(input.checked) : ["Mode", "locale"].includes(key) ? input.value : Number(input.value);
+    const value = input.type === "checkbox" ? Number(input.checked)
+      : input.type === "number" || ["fullscreen", "Enable60Hz"].includes(key)
+        ? (input.value === "" ? "" : Number(input.value)) : input.value;
     if (key === "Count") {
       input.value = Math.max(0, Math.min(255, Math.round(value)));
       $("#rngBotCount").value = input.value;
     }
+    if (key === "Name") $("#inpPlayerName").value = input.value;
     if (key === "UnlockAll") $("#ovUnlock").checked = input.checked;
     toggles();
     editConfig({[key]: key === "Count" ? Number(input.value) : value});
@@ -516,6 +707,7 @@ function windowControls() {
 
 async function bootstrap() {
   bind();
+  enhanceSelects();
   $("#wallpaperLayer").style.backgroundImage = "url('/api/ui/bg')";
   windowControls();
   window.addEventListener("pywebviewready", windowControls);

@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BF1-BOT</title>
+  <link rel="icon" href="/app.ico" />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
@@ -188,11 +189,85 @@
         ================================================================ -->
         <section class="page page-console" id="page-console"><div class="page-inner">
 <div class="console-header"><div class="winui-seg" id="consoleTabs"><button class="winui-seg-btn active" data-subtab="general">常规控制</button><button class="winui-seg-btn" data-subtab="guide">使用指南</button></div><div class="console-header-actions"><span class="save-hint" id="consoleSaveHint" role="status" aria-live="polite">设置已读取 · 修改后请保存</span><button class="btn btn-surface btn-sm" id="btnRecommended">恢复推荐</button><button class="btn btn-accent btn-sm" id="btnSaveSettings">保存设置</button></div></div>
-<div class="subtab-panel active" id="subtab-general"><div class="console-groups">
-<div class="group-card"><div class="group-card-eyebrow">战场规模与核心参数</div><div class="bot-count-row"><div class="bot-count-label"><span>Bot 数量</span><span class="bot-count-hint">0–255 · 设为 0 可进图后使用 !setbot xx 添加</span></div><div class="bot-count-controls"><input type="range" class="winui-slider" id="rngBotCount" min="0" max="255" value="128" aria-label="Bot 数量滑条" /><div class="winui-numbox"><input type="number" data-config="Count" id="numBotCount" min="0" max="255" value="128" aria-label="Bot 数量" /><div class="numbox-steppers"><button class="num-step" data-step="1" aria-label="增加 Bot">⌃</button><button class="num-step" data-step="-1" aria-label="减少 Bot">⌄</button></div></div></div></div><div class="group-divider"></div><div class="switch-grid cols-4"><div class="switch-item"><span class="switch-label">全解武器与配备</span><label class="toggle-line"><input type="checkbox" class="winui-switch" data-config="UnlockAll" aria-label="全解武器与配备" /><span class="toggle-state">关</span></label></div><div class="switch-item"><span class="switch-label">人机刺刀冲锋</span><label class="toggle-line"><input type="checkbox" class="winui-switch" data-config="BayonetCharge" aria-label="人机刺刀冲锋" /><span class="toggle-state">关</span></label></div><div class="switch-item"><span class="switch-label">60Hz 服务器刷新率</span><label class="toggle-line"><input type="checkbox" class="winui-switch" data-config="Enable60Hz" aria-label="60Hz 服务器刷新率" /><span class="toggle-state">关</span></label></div><div class="switch-item"><span class="switch-label">地面寻路保护</span><label class="toggle-line"><input type="checkbox" class="winui-switch" data-config="ManualGroundRoute" disabled aria-label="地面寻路保护" /><span class="toggle-state">关</span></label><button class="ghost-link" id="btnUnlockRoute">解锁保护</button></div></div><p class="field-hint">关闭全解后启用 Rank 渐进解锁。地面寻路保护推荐保持开启。</p></div>
-<div class="group-card"><div class="group-card-eyebrow">匹配模式、语言与画质接口</div><div class="field-grid"><label class="setting-field"><span>默认匹配模式</span><select data-config="Mode"><option value="Conquest0">征服</option><option value="Breakthrough0">行动 / 突破</option><option value="BreakthroughLarge0">大型行动</option><option value="Domination0">抢攻</option><option value="Rush0">突袭</option><option value="TeamDeathMatch0">团队死斗</option><option value="Possession0">战争信鸽</option><option value="AirAssault">空中突击</option></select></label><label class="setting-field"><span>游戏语言</span><select data-config="locale"><option value="zh_TW">繁體中文</option><option value="zh_CN">简体中文</option><option value="en_US">English</option></select></label></div><div class="group-divider"></div><div class="switch-grid cols-3"><div class="switch-item"><span class="switch-label">显示实时帧率</span><label class="toggle-line"><input type="checkbox" class="winui-switch" data-config="draw_fps" aria-label="显示实时帧率" /><span class="toggle-state">关</span></label></div><div class="switch-item"><span class="switch-label">启用 DX12</span><label class="toggle-line"><input type="checkbox" class="winui-switch" data-config="dx12" aria-label="启用 DX12" /><span class="toggle-state">关</span></label></div><label class="setting-field"><span>帧率上限 · 0 为不限</span><input type="number" data-config="max_fps" min="0" max="1000" value="0" /></label></div><div class="field-grid secondary-settings"><label class="setting-field"><span>窗口显示模式</span><select data-config="fullscreen"><option value="0">窗口模式</option><option value="1">全屏</option><option value="2">无边框窗口</option></select></label><p class="field-hint">画质设置写入游戏根目录 user.cfg，下次启动生效。建议使用无边框窗口。</p></div></div>
-<div class="group-card"><div class="group-card-eyebrow">进度存档与快捷工具</div><div class="storage-head"><span id="storageStatus">选择游戏目录后管理本地存档</span><span id="licenseStatus"></span></div><div class="button-row"><button class="btn btn-surface btn-sm" id="btnBackup">备份当前进度</button><button class="btn btn-surface btn-sm" id="btnRestoreDb">恢复进度备份</button><button class="btn btn-surface btn-sm danger-text" id="btnResetDb">重置 Rank 存档</button></div><div class="group-divider"></div><div class="button-row"><button class="btn btn-surface btn-sm" id="btnOpenGame">打开游戏目录</button><button class="btn btn-surface btn-sm" id="btnOpenConfig">记事本打开 config.txt</button><button class="btn btn-surface btn-sm" id="btnClearLicense">清理授权缓存</button></div></div>
-</div></div>
+<div class="subtab-panel active" id="subtab-general">
+  <div class="console-groups">
+    <section class="group-card" aria-labelledby="settingsPlayer">
+      <h2 class="group-card-eyebrow" id="settingsPlayer">玩家与语言</h2>
+      <div class="field-grid">
+        <label class="setting-field"><span>离线玩家昵称</span>
+          <input type="text" data-config="Name" maxlength="32" autocomplete="off" aria-label="离线玩家昵称" />
+        </label>
+        <div class="setting-field"><label for="gameLocale">游戏语言</label>
+          <select class="winui-select" id="gameLocale" data-config="locale">
+            <option value="zh_TW">繁體中文</option><option value="zh_CN">简体中文</option><option value="en_US">English</option>
+          </select>
+        </div>
+      </div>
+    </section>
+    <section class="group-card" aria-labelledby="settingsBattle">
+      <h2 class="group-card-eyebrow" id="settingsBattle">战场与人机</h2>
+      <div class="bot-count-row">
+        <div class="bot-count-label"><span>Bot 数量</span><span class="bot-count-hint">0–255 · 进图后可用 !setbot xx 调整</span></div>
+        <div class="bot-count-controls">
+          <input type="range" class="winui-slider" id="rngBotCount" min="0" max="255" value="128" aria-label="Bot 数量滑条" />
+          <div class="winui-numbox"><input type="number" data-config="Count" id="numBotCount" min="0" max="255" value="128" aria-label="Bot 数量" />
+            <div class="numbox-steppers"><button class="num-step" data-step="1" aria-label="增加 Bot">⌃</button><button class="num-step" data-step="-1" aria-label="减少 Bot">⌄</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="field-grid">
+        <div class="setting-field"><label for="matchMode">默认匹配模式</label>
+          <select class="winui-select" id="matchMode" data-config="Mode">
+            <option value="Conquest0">征服</option><option value="Breakthrough0">行动 / 突破</option>
+            <option value="BreakthroughLarge0">大型行动</option><option value="Domination0">抢攻</option>
+            <option value="Rush0">突袭</option><option value="TeamDeathMatch0">团队死斗</option>
+            <option value="Possession0">战争信鸽</option><option value="AirAssault">空中突击</option>
+          </select>
+        </div>
+        <div class="setting-field"><label for="serverTickRate">服务器刷新率</label>
+          <select class="winui-select" id="serverTickRate" data-config="Enable60Hz"><option value="0">30Hz · 推荐</option><option value="1">60Hz · 更高负载</option></select>
+        </div>
+      </div>
+      <div class="switch-grid cols-2">
+        <div class="switch-item"><span class="switch-label">人机刺刀冲锋</span><label class="toggle-line"><input type="checkbox" class="winui-switch" data-config="BayonetCharge" aria-label="人机刺刀冲锋" /><span class="toggle-state">关</span></label></div>
+        <div class="switch-item"><span class="switch-label">地面寻路保护</span><label class="toggle-line"><input type="checkbox" class="winui-switch" data-config="ManualGroundRoute" disabled aria-label="地面寻路保护" /><span class="toggle-state">关</span></label><button class="ghost-link" id="btnUnlockRoute">解锁保护</button></div>
+      </div>
+      <p class="field-hint">地面寻路保护推荐保持开启。私服 IP、端口与直连启动在「联机服务器」页设置。</p>
+    </section>
+    <section class="group-card" aria-labelledby="settingsRank">
+      <h2 class="group-card-eyebrow" id="settingsRank">装备与进度</h2>
+      <div class="switch-item"><span class="switch-label">全解武器与配备</span><label class="toggle-line"><input type="checkbox" class="winui-switch" data-config="UnlockAll" aria-label="全解武器与配备" /><span class="toggle-state">关</span></label></div>
+      <p class="field-hint">关闭全解后启用 Rank 渐进解锁。进度备份与恢复见下方「存档与工具」。</p>
+      <details class="advanced-settings">
+        <summary>高级兼容配置</summary>
+        <p class="field-hint" id="rankCompatibility">原插件 config.txt 将以下两项标记为 Alpha 残留设置，v0.4 不使用它们。修改可保存到配置文件。</p>
+        <div class="field-grid" aria-describedby="rankCompatibility">
+          <label class="setting-field"><span>每级所需经验 · XPPerRank</span><input type="number" data-config="XPPerRank" min="0" max="2147483647" step="1" value="10000" /></label>
+          <label class="setting-field"><span>最高 Rank · MaxRank</span><input type="number" data-config="MaxRank" min="0" max="2147483647" step="1" value="100" /></label>
+        </div>
+      </details>
+    </section>
+    <section class="group-card" aria-labelledby="settingsDisplay">
+      <h2 class="group-card-eyebrow" id="settingsDisplay">画面与性能</h2>
+      <div class="field-grid">
+        <div class="setting-field"><label for="windowMode">窗口显示模式</label><select class="winui-select" id="windowMode" data-config="fullscreen"><option value="0">窗口模式</option><option value="1">全屏</option><option value="2">无边框窗口</option></select></div>
+        <label class="setting-field"><span>帧率上限 · 0 为不限</span><input type="number" data-config="max_fps" min="0" max="1000" value="0" /></label>
+      </div>
+      <div class="switch-grid cols-2">
+        <div class="switch-item"><span class="switch-label">显示实时帧率</span><label class="toggle-line"><input type="checkbox" class="winui-switch" data-config="draw_fps" aria-label="显示实时帧率" /><span class="toggle-state">关</span></label></div>
+        <div class="switch-item"><span class="switch-label">启用 DX12</span><label class="toggle-line"><input type="checkbox" class="winui-switch" data-config="dx12" aria-label="启用 DX12" /><span class="toggle-state">关</span></label></div>
+      </div>
+      <p class="field-hint">选择游戏目录后可修改，保存到 user.cfg，下次启动游戏生效。</p>
+    </section>
+    <section class="group-card" aria-labelledby="settingsStorage">
+      <h2 class="group-card-eyebrow" id="settingsStorage">存档与工具</h2>
+      <div class="storage-head"><span id="storageStatus">选择游戏目录后管理本地存档</span><span id="licenseStatus"></span></div>
+      <div class="button-row"><button class="btn btn-surface btn-sm" id="btnBackup">备份当前进度</button><button class="btn btn-surface btn-sm" id="btnRestoreDb">恢复进度备份</button><button class="btn btn-surface btn-sm danger-text" id="btnResetDb">重置 Rank 存档</button></div>
+      <div class="group-divider"></div>
+      <div class="button-row"><button class="btn btn-surface btn-sm" id="btnOpenGame">打开游戏目录</button><button class="btn btn-surface btn-sm" id="btnOpenConfig">记事本打开 config.txt</button><button class="btn btn-surface btn-sm" id="btnClearLicense">清理授权缓存</button></div>
+    </section>
+  </div>
+</div>
 <div class="subtab-panel" id="subtab-guide"><div class="tactics-bar"><div class="tactic-step"><span class="step-index">01</span><h3>解压与部署</h3><p>在模式切换页下载或导入 v0.4 插件，选择游戏目录后部署。</p></div><div class="tactic-step"><span class="step-index">02</span><h3>!setbot 调人</h3><p>进入地图后，在聊天板输入 !setbot xx，最高支持 255 人。</p></div><div class="tactic-step"><span class="step-index">03</span><h3>Rank 与全解切换</h3><p>关闭全解装备以体验 Rank 渐进解锁。重置前会备份本地进度。</p></div><div class="tactic-step"><span class="step-index">04</span><h3>联机与 RSP 私服</h3><p>设置服务器 IP 和端口，通过直连启动加入，默认端口 25200。</p></div></div><div class="group-card tactics-guide-card"><div class="group-card-eyebrow">v0.4 使用注意事项</div><div class="guide-notes" id="guideNotes">正在读取插件说明…</div></div></div>
 </div></section>
 

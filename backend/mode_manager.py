@@ -110,7 +110,7 @@ class ModeManager:
                     missing_files=plugin_missing, legacy=legacy, stash_available=stash,
                     offline_active=bool(game and verified and all((game / n).is_file() for n in MANAGED[:4])),
                     online_active=bool(game and not offline_files and not legacy),
-                    client_version="1.0.2", attribution="NKBaa · 向 Misaka_Mikoto_01 与 icarusky 致敬",
+                    client_version="1.0.3", attribution="NKBaa · 向 Misaka_Mikoto_01 与 icarusky 致敬",
                     launch_connected=self.settings.get("connect_direct", False),
                     launch_mode=self.settings.get("launch_mode", "offline"),
                     active_server=self.settings.get("active_server", ""))

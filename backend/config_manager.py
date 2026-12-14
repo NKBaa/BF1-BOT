@@ -36,7 +36,11 @@ PRESETS = [dict(name=name, Count=count, BayonetCharge=1, Enable60Hz=hz)
            for name, count, hz in (("轻量", 24, 0), ("标准", 64, 0), ("大战场", 128, 0),
                                    ("刺刀混战", 64, 0), ("极限 60Hz", 255, 1))]
 FIELDS = {"Name": "Player", "UnlockAll": "Player", "Mode": "Match", "Count": "Bots",
-          "BayonetCharge": "Bots", "ManualGroundRoute": "Bots", "Enable60Hz": "Network"}
+          "BayonetCharge": "Bots", "ManualGroundRoute": "Bots", "XPPerRank": "Progression",
+          "MaxRank": "Progression", "Enable60Hz": "Network"}
+# Alpha compatibility fields can round-trip non-negative signed 32-bit values.
+CONFIG_MAXIMUMS = {"Count": 255, "XPPerRank": 2**31 - 1, "MaxRank": 2**31 - 1}
+INI_SETTING = re.compile(r"(\s*([^=\s#;]+)\s*=\s*)([^\r\n]*?)(\s+[;#].*)?(\r?\n)?$")
 ENGINE = {"draw_fps": "PerfOverlay.DrawFps", "max_fps": "GameTime.MaxVariableFps",
           "dx12": "GstRender.Dx12Enabled", "fullscreen": "Window.FullscreenMode"}
 
@@ -61,7 +65,7 @@ def update_ini(text, values):
         header = re.match(r"\s*\[([^]]+)\]", line)
         if header:
             section = header[1]
-        match = re.match(r"(\s*([^=\s#;]+)\s*=\s*)([^\r\n]*?)(\s+[;#].*)?(\r?\n)?$", line)
+        match = INI_SETTING.match(line)
         if match and match[2] in values and FIELDS.get(match[2]) == section:
             key = match[2]
             lines[index] = match[1] + str(values[key]) + (match[4] or "") + (match[5] or "")
@@ -96,13 +100,14 @@ class ConfigManager:
             header = re.match(r"\s*\[([^]]+)\]", line)
             if header:
                 section = header[1]
-            match = re.match(r"\s*([^=\s#;]+)\s*=\s*([^#;]*?)\s*$", line)
-            if match and FIELDS.get(match[1]) == section:
-                result[match[1]] = match[2]
+            match = INI_SETTING.match(line)
+            if match and FIELDS.get(match[2]) == section:
+                result[match[2]] = match[3].strip()
         defaults = dict(Name="Player", UnlockAll=1, Mode="Conquest0", Count=128,
-                        BayonetCharge=1, ManualGroundRoute=1, Enable60Hz=0)
+                        BayonetCharge=1, ManualGroundRoute=1, XPPerRank=10000,
+                        MaxRank=100, Enable60Hz=0)
         result = {**defaults, **result}
-        for key in ("UnlockAll", "Count", "BayonetCharge", "ManualGroundRoute", "Enable60Hz"):
+        for key in ("UnlockAll", "Count", "BayonetCharge", "ManualGroundRoute", "XPPerRank", "MaxRank", "Enable60Hz"):
             try:
                 result[key] = int(result[key])
             except ValueError:
@@ -135,7 +140,8 @@ class ConfigManager:
                 if value not in MODES:
                     raise ValueError("不支持的匹配模式")
             else:
-                value = integer(value, 0, 255 if key == "Count" else 1)
+                maximum = CONFIG_MAXIMUMS.get(key, 1)
+                value = integer(value, 0, maximum)
             if key == "ManualGroundRoute" and value == 0 and not values.get("confirm_route"):
                 raise ValueError("修改地面寻路保护需要二次确认")
             config[key] = value
@@ -177,7 +183,8 @@ class ConfigManager:
         return self.read()
 
     def recommended(self):
-        self.save(dict(Count=128, UnlockAll=1, BayonetCharge=1, ManualGroundRoute=1, Enable60Hz=0,
+        self.save(dict(Count=128, UnlockAll=1, BayonetCharge=1, ManualGroundRoute=1,
+                       XPPerRank=10000, MaxRank=100, Enable60Hz=0,
                        Mode="Conquest0", locale="zh_TW"))
         self.settings.set(preset=2)
         return self.read()
