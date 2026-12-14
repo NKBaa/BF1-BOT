@@ -1,5 +1,5 @@
 #ifndef ClientVersion
-  #define ClientVersion "1.0.1"
+  #define ClientVersion "1.0.2"
 #endif
 
 [Setup]

@@ -6,9 +6,9 @@ const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 })[char]);
 const state = {
-  page: "overview", connected: false, selectedServer: "", servers: [], activeServer: "",
+  page: "overview", launchMode: "offline", selectedServer: "", servers: [], activeServer: "",
   config: {}, docs: [], selectedDoc: "about-project", busy: false, polling: false,
-  lastCompletedJob: 0, logs: "", saveQueue: Promise.resolve(),
+  lastCompletedJob: 0, logs: "", draft: {}, saving: null,
 };
 let dismissModal = null;
 let priorFocus = null;
@@ -99,6 +99,7 @@ function toggles() {
 
 function applyConfig(data) {
   state.config = data;
+  data = {...data, ...state.draft};
   $$("[data-config]").forEach(input => {
     if (input.type === "checkbox") input.checked = Boolean(Number(data[input.dataset.config]));
     else input.value = data[input.dataset.config];
@@ -112,6 +113,7 @@ function applyConfig(data) {
   $$("[data-config='draw_fps'], [data-config='dx12'], [data-config='max_fps'], [data-config='fullscreen']").forEach(input => input.disabled = !data.game_dir);
   toggles();
   renderPreset(data.preset);
+  setLaunchMode(data.launch_mode || "offline");
 }
 
 async function loadConfig() {
@@ -119,29 +121,79 @@ async function loadConfig() {
   applyConfig(result.data);
 }
 
-function saveConfig(values) {
-  $("#consoleSaveHint").textContent = "正在保存…";
-  state.saveQueue = state.saveQueue.catch(() => {}).then(async () => {
+function showSaveState(message, status = "saved") {
+  for (const id of ["#consoleSaveHint", "#playerSaveHint"]) {
+    $(id).textContent = message;
+    $(id).dataset.state = status;
+  }
+  for (const id of ["#btnSaveSettings", "#btnSavePlayer"]) $(id).disabled = Boolean(state.saving);
+}
+
+function editConfig(values) {
+  for (const [key, value] of Object.entries(values)) {
+    if (value === state.config[key] && !state.saving) delete state.draft[key];
+    else state.draft[key] = value;
+  }
+  if (Object.keys(state.draft).length) showSaveState("有未保存的更改", "dirty");
+  else showSaveState("与已保存设置一致");
+}
+
+async function saveSettings() {
+  if (state.saving) {
+    await state.saving;
+    if (Object.keys(state.draft).length) return saveSettings();
+    return;
+  }
+  const values = {...state.draft};
+  const save = async () => {
     try {
-      const result = await api("/api/config/save", values);
-      state.config = {...state.config, ...result.data};
-      $("#consoleSaveHint").textContent = "已自动保存 · 下次启动生效";
-      renderPreset(result.data.preset);
+      const result = await api("/api/config/save", {...values,
+        ...(values.ManualGroundRoute === 0 ? {confirm_route: true} : {})});
+      for (const [key, value] of Object.entries(values)) {
+        if (state.draft[key] === value) delete state.draft[key];
+      }
+      applyConfig(result.data);
+      showSaveState(Object.keys(state.draft).length ? "有未保存的更改" : "已保存 · 下次启动生效",
+        Object.keys(state.draft).length ? "dirty" : "saved");
     } catch (error) {
-      $("#consoleSaveHint").textContent = "保存失败";
-      toast(error.message, true);
-      await loadConfig();
+      showSaveState("保存失败 · 请重试", "error");
+      throw error;
+    } finally {
+      state.saving = null;
+      $("#btnSaveSettings").disabled = false;
+      $("#btnSavePlayer").disabled = false;
     }
-  });
+  };
+  state.saving = save();
+  showSaveState("正在保存…", "saving");
+  await state.saving;
+  if (Object.keys(state.draft).length) return saveSettings();
 }
 
 function renderPreset(preset) {
   $$("[data-diff]").forEach(button => button.classList.toggle("active", Number(button.dataset.diff) === preset));
 }
 
-function setConnected(value) {
-  state.connected = value;
-  $$("[data-connected]").forEach(button => button.classList.toggle("active", button.dataset.connected === String(value)));
+function setLaunchMode(value) {
+  state.launchMode = value;
+  $$("[data-launch-mode]").forEach(button => {
+    const active = button.dataset.launchMode === value;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  const official = value === "official";
+  $("#inpPlayerName").disabled = official;
+  $("#ovUnlock").disabled = official;
+  $("#launchModeHint").textContent = official ? "账号由 Steam / EA app 登录" : "昵称与全解设置用于离线插件";
+  renderLaunch();
+}
+
+function renderLaunch() {
+  const data = state.status;
+  if (!data) return;
+  $("#launchCapsuleText").textContent = state.launchMode === "official"
+    ? (data.online_active ? "官方登录并启动" : "前往切换正版在线模式")
+    : (data.offline_active ? "一键启动游戏" : "前往部署 v0.4 插件");
 }
 
 function renderJob(job) {
@@ -179,9 +231,7 @@ async function refreshStatus() {
     $("#runningCapsule").classList.toggle("hidden", !data.running);
     $("#btnStopGame").classList.toggle("hidden", !data.can_stop);
     $("#btnLaunch").disabled = data.job.running;
-    $("#launchCapsuleText").textContent = !data.offline_active ? "前往部署 v0.4 插件" : state.connected ? "连接服务器启动" : "一键启动游戏";
-    $("#overviewServer").textContent = state.connected ? (data.server?.name || "请先选择服务器") : "";
-    $("#overviewServer").title = data.server?.address || "";
+    renderLaunch();
     $("#tagOfflineActive").classList.toggle("hidden", !data.offline_active);
     $("#tagOnlineActive").classList.toggle("hidden", !data.online_active);
     $("#conflictAlertStrip").classList.toggle("hidden", !data.legacy.length);
@@ -329,40 +379,53 @@ function bind() {
     });
   });
   $$("[data-help='difficulty']").forEach(button => button.onclick = () => info("战场规模预设", '<ul class="modal-list"><li><strong>轻量 · 24 人</strong><span>适合较低硬件配置与小规模对局。</span></li><li><strong>标准 · 64 人</strong><span>默认开启刺刀冲锋。</span></li><li><strong>大战场 · 128 人</strong><span>推荐预设，30Hz 刷新率。</span></li><li><strong>刺刀混战 · 64 人</strong><span>独立预设槽位，可配合近战玩法。</span></li><li><strong>极限 60Hz · 255 人</strong><span>高负载预设，开启 60Hz 刷新率。</span></li></ul>'));
-  $$("[data-diff]").forEach(button => button.onclick = guard(() => perform("/api/preset/apply", {index: Number(button.dataset.diff)}, {config: true})));
-  $$("[data-connected]").forEach(button => button.onclick = guard(async () => {
-    const connected = button.dataset.connected === "true";
-    if (connected && !state.status?.server) { navigate("servers"); return; }
-    await perform("/api/player/save", {connected}, {quiet: true});
-    setConnected(connected);
-    await refreshStatus();
+  $$("[data-diff]").forEach(button => button.onclick = guard(async () => {
+    await saveSettings();
+    await perform("/api/preset/apply", {index: Number(button.dataset.diff)}, {config: true});
   }));
-  on("#btnSavePlayer", () => perform("/api/player/save", {Name: $("#inpPlayerName").value, UnlockAll: Number($("#ovUnlock").checked), connected: state.connected}, {config: true}));
+  $$("[data-launch-mode]").forEach(button => button.onclick = () => {
+    setLaunchMode(button.dataset.launchMode);
+    editConfig({launch_mode: state.launchMode});
+  });
+  $("#inpPlayerName").oninput = event => editConfig({Name: event.target.value});
+  $("#ovUnlock").onchange = event => {
+    editConfig({UnlockAll: Number(event.target.checked)});
+    $('[data-config="UnlockAll"]').checked = event.target.checked;
+    toggles();
+  };
+  for (const id of ["#btnSavePlayer", "#btnSaveSettings"]) on(id, async () => {
+    await saveSettings();
+    toast("设置已保存，下次启动游戏时生效");
+  });
   on("#btnGameGuide", () => info("v0.4 局内指令说明", '<p>进入地图后使用聊天指令 <code>!setbot xx</code> 调整人机数量，最高 255 人。</p><p>按 Q 标记点位，队友人机会前往标记点。无线电请求医疗或弹药时，人机会尝试提供相应支援。</p><p>关闭全解以使用 Rank 渐进解锁。RSP 私服可在「联机服务器」设置 IP 和端口后直连启动。</p>'));
   on("#btnLaunch", async () => {
-    if (!state.status?.offline_active) { navigate("mode"); return; }
-    await perform("/api/launch/start", {connected: state.connected});
+    await saveSettings();
+    if (state.launchMode === "official" ? !state.status?.online_active : !state.status?.offline_active) { navigate("mode"); return; }
+    await perform("/api/launch/start", {launch_mode: state.launchMode, connected: false});
   });
   on("#btnStopGame", async () => {
     if (await confirmAction("安全关闭游戏", "<p>将向游戏窗口发送正常关闭请求。</p>", "关闭游戏")) await perform("/api/launch/stop");
   });
-  $$("[data-config]").forEach(input => input.onchange = () => {
+  $$("[data-config]").forEach(input => input.oninput = input.onchange = () => {
     const key = input.dataset.config;
-    const value = input.type === "checkbox" ? Number(input.checked) : input.tagName === "SELECT" ? input.value : Number(input.value);
+    const value = input.type === "checkbox" ? Number(input.checked) : ["Mode", "locale"].includes(key) ? input.value : Number(input.value);
     if (key === "Count") {
       input.value = Math.max(0, Math.min(255, Math.round(value)));
       $("#rngBotCount").value = input.value;
     }
+    if (key === "UnlockAll") $("#ovUnlock").checked = input.checked;
     toggles();
-    saveConfig({[key]: key === "Count" ? Number(input.value) : value, ...(key === "ManualGroundRoute" ? {confirm_route: true} : {})});
+    editConfig({[key]: key === "Count" ? Number(input.value) : value});
   });
-  $("#rngBotCount").oninput = event => { $("#numBotCount").value = event.target.value; };
-  $("#rngBotCount").onchange = event => saveConfig({Count: Number(event.target.value)});
+  $("#rngBotCount").oninput = event => {
+    $("#numBotCount").value = event.target.value;
+    editConfig({Count: Number(event.target.value)});
+  };
   $$("[data-step]").forEach(button => button.onclick = () => {
     const value = Math.max(0, Math.min(255, Number($("#numBotCount").value) + Number(button.dataset.step)));
     $("#numBotCount").value = value;
     $("#rngBotCount").value = value;
-    saveConfig({Count: value});
+    editConfig({Count: value});
   });
   on("#btnUnlockRoute", async () => {
     if (await confirmAction("解锁地面寻路保护", "<p>v0.4 推荐保持 ManualGroundRoute=1。关闭可能影响地面寻路，确认解锁此设置？</p>", "解锁设置")) {
@@ -370,7 +433,10 @@ function bind() {
       $("#btnUnlockRoute").classList.add("hidden");
     }
   });
-  on("#btnRecommended", () => perform("/api/config/recommended", {}, {config: true}));
+  on("#btnRecommended", async () => {
+    await saveSettings();
+    await perform("/api/config/recommended", {}, {config: true});
+  });
   for (const [id, path] of [["#btnBackup", "/api/db/backup"], ["#btnOpenGame", "/api/mode/open-dir"], ["#btnOpenConfig", "/api/config/open-file"], ["#btnClearLicense", "/api/cache/clear-license"]]) on(id, () => perform(path, {}, {config: true}));
   on("#btnRestoreDb", restoreDb);
   on("#btnResetDb", async () => {
@@ -382,7 +448,7 @@ function bind() {
   on("#btnExportBat", () => perform("/api/servers/export-bat", {id: selectedServer().id}));
   on("#btnConnectServer", async () => {
     await perform("/api/servers/set-active", {id: selectedServer().id}, {servers: true});
-    setConnected(true);
+    await saveSettings();
     await perform("/api/launch/start", {connected: true});
   });
   $("#serverList").onchange = event => {
@@ -399,7 +465,6 @@ function bind() {
     if (action === "delete" && await confirmAction("删除服务器", `<p>删除「${escapeHtml(server.name)}」？</p>`, "删除")) await perform("/api/servers/delete", {id}, {servers: true});
     if (action === "active") {
       await perform("/api/servers/set-active", {id}, {servers: true});
-      setConnected(true);
       state.selectedServer = id;
       renderServers();
     }
@@ -455,7 +520,7 @@ async function bootstrap() {
   windowControls();
   window.addEventListener("pywebviewready", windowControls);
   await Promise.all([loadConfig(), loadServers(), loadDocs(), refreshStatus()]);
-  setConnected(state.status.launch_connected);
+  showSaveState("设置已读取 · 修改后请保存");
   await refreshStatus();
   setInterval(() => refreshStatus().catch(error => {
     $("#logLatestPreview").textContent = `连接中断 · ${error.message}`;

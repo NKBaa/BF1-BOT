@@ -56,7 +56,9 @@
 .launch-segment { align-self: center; flex: 0 0 auto; }
 .launch-segment .winui-seg-btn { padding-inline: 7px; font-size: 11px; white-space: nowrap; }
 .inline-toggle { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 12px; }
-.active-server-hint { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--text-sub); }
+.launch-mode-hint { margin: 0; font-size: 11px; color: var(--text-sub); }
+.login-row-bottom .save-hint { flex: 1; min-width: 0; font-size: 11px; line-height: 1.4; }
+.login-row-bottom .btn { flex-shrink: 0; }
 .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 12px; }
 .secondary-settings { margin-top: 12px; }
 .setting-field, .server-form label { display: grid; gap: 6px; min-width: 0; }
@@ -905,6 +907,11 @@ input::placeholder {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  position: sticky;
+  top: -24px;
+  z-index: 2;
+  background: var(--bg-base);
+  padding-top: 8px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -945,10 +952,13 @@ input::placeholder {
   gap: 12px;
 }
 
-.autosave-hint {
+.save-hint {
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--text-sub);
 }
+.save-hint[data-state="dirty"], .save-hint[data-state="saving"] { color: var(--accent); }
+.save-hint[data-state="saved"] { color: #84dba6; }
+.save-hint[data-state="error"] { color: var(--red); }
 
 .subtab-panel {
   display: none;

@@ -110,17 +110,17 @@ Enable60Hz=0
     5. `极限 60Hz`：`Count=255, BayonetCharge=1, Enable60Hz=1`
 - **左下玻璃卡片 2 · 玩家与启动配置**（1:1 复刻原「账号登录」双行紧凑玻璃卡片）：
   - 头部标题：`玩家与启动`，右侧保留幽灵链接按钮 `局内指令说明`（点击弹出模态框，展示 `!setbot xx`、Q 键标记、无线电医疗/弹药响应、RSP 私服等 v0.4 指南）。
-  - 第一行：左侧输入 `[Player] Name`（游戏昵称），右侧切换分段开关 **启动方式切换**（`本地离线` ⇄ `直连服务器`，显示当前选中的服务器名称/IP）。
+  - 第一行：左侧输入 `[Player] Name`（游戏昵称），右侧切换分段开关 **启动方式切换**（`本地离线` ⇄ `官方登录`，通过 Steam / EA app 完成官方账号登录）。
   - 第二行：快捷开关 `全解装备 (UnlockAll)` + `保存` 按钮。
 - **右下角主行动胶囊**：
   - 未运行游戏且未部署插件时：提示并引导前往「模式切换」安装/部署插件。
   - 未运行游戏且为「本地离线」模式：钢蓝胶囊 `一键启动游戏`（启动 `bf1_no_drm.exe`）。
-  - 未运行游戏且为「直连服务器」模式：钢蓝胶囊 `连接服务器启动`（携带 `-Client.ServerIp <ip:port>` 启动 `bf1_no_drm.exe`）。
+  - 未运行游戏且为「官方登录」模式：显示 `官方登录并启动`，Steam 安装使用 `steam://rungameid/1238840`，其他安装使用官方 `bf1.exe`。需要正版在线模式，私服直连保留在服务器页。
   - 游戏运行中：绿色呼吸灯胶囊 `游戏运行中` + 次级胶囊 `安全关闭游戏`。
 
 ### 4.2 Page 2：控制台页（`page-console`）
 
-- 顶部保留 WinUI 分段标签：`常规控制` | `使用指南`；右侧保留自动保存提示与 `恢复推荐` 按钮。
+- 顶部保留 WinUI 分段标签：`常规控制` | `使用指南`；右侧提供 `保存设置`、`恢复推荐` 和常驻保存状态。修改先保留为草稿，保存失败与切页保留输入，启动前保存草稿。
 - **子标签 1 · 常规控制**（3 组 `.group-card` 暗色卡片）：
   - **卡 1 · 战场规模与核心参数**：
     - `Bot 数量` 滑动条（`0–255`）+ 数字步进框，绑定 `[Bots] Count`（提示：设为 `0` 时进入地图后可使用 `!setbot xx` 动态添加）。
@@ -217,6 +217,7 @@ BF1-BOT/
 
 - **状态与窗口**：`GET /api/status`、`GET /api/ui/bg`、`POST /api/ui/pick-bg`、`POST /api/ui/reset-bg`
 - **概览与启动**：`POST /api/preset/apply`、`POST /api/launch/start`、`POST /api/launch/stop`、`POST /api/player/save`
+- `POST /api/config/save` 可附带 `launch_mode`（`offline` 或 `official`），`GET /api/config/read` 返回持久化启动方式。`POST /api/launch/start` 接受 `launch_mode`，服务器直连继续使用 `connected=true`。
 - **控制台与存档**：`GET /api/config/read`、`POST /api/config/save`、`POST /api/config/recommended`、`POST /api/config/open-file`、`POST /api/db/backup`、`POST /api/db/restore`、`POST /api/db/reset`、`POST /api/cache/clear-license`
 - **模式切换与插件下载**：`POST /api/mode/pick-dir`、`POST /api/mode/set-dir`、`POST /api/mode/deploy-offline`、`POST /api/mode/switch-online`、`POST /api/mode/stash-legacy`、`POST /api/mode/restore-legacy`、`GET /api/plugin/download-status`、`POST /api/plugin/start-download`、`POST /api/plugin/cancel-download`、`POST /api/plugin/import-zip`
 - **联机服务器管理**：`GET /api/servers/list`、`POST /api/servers/save`、`POST /api/servers/delete`、`POST /api/servers/set-active`、`POST /api/servers/import-bat`、`POST /api/servers/export-bat`、`POST /api/servers/ping`

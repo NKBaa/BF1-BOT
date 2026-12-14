@@ -8,6 +8,8 @@
 2. 在线下载插件，或导入 `BF1BOT_5161504_Alpha_v0.4.zip`，再选择离线人机模式。
 3. 在概览页启动游戏，进图后可用 `!setbot xx` 设置人机数量。也可在联机服务器页选择并直连。
 
+修改设置后点击「保存设置」，状态显示「已保存 · 下次启动生效」。启动前会保存当前修改。首页「官方登录」通过 Steam 或官方 bf1.exe 唤起登录，需先切换为正版在线模式。
+
 切换到正版在线模式前请退出游戏。客户端保留个人配置、`BF1Offline.db` 及备份。建议把客户端安装在与游戏相同的磁盘，以便快速移动寻路数据。Windows 桌面模式需要 Microsoft Edge WebView2 Runtime。
 
 ## 开发与构建
@@ -18,7 +20,7 @@ python main.py
 powershell -ExecutionPolicy Bypass -File installer/build_client.ps1
 ```
 
-`dist/BF1-BOT/` 包含独立客户端。`release/BF1-BOT-Setup-v1.0.1.exe` 是单文件安装包。在线插件资产位于 [BF1-BOT-Plugins Release](https://github.com/NKBaa/BF1-BOT-Plugins/releases/tag/v0.4-alpha)。
+`dist/BF1-BOT/` 包含独立客户端。`release/BF1-BOT-Setup-v1.0.2.exe` 是单文件安装包。在线插件资产位于 [BF1-BOT-Plugins Release](https://github.com/NKBaa/BF1-BOT-Plugins/releases/tag/v0.4-alpha)。
 
 ## 增量资源补丁
 

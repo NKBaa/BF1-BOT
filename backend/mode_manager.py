@@ -90,7 +90,7 @@ class ModeManager:
 
     def status(self, downloader):
         game = self.game_dir(optional=True)
-        installed = [name for name in MANAGED if game and (game / name).exists()]
+        offline_files = [name for name in MANAGED[:4] if game and (game / name).exists()]
         legacy = self.legacy_files()
         stash = bool(game and (game / "_bf1_legacy_stash").exists())
         verified, plugin_missing = downloader.verified_payload()
@@ -100,18 +100,19 @@ class ModeManager:
             health = "等待事务恢复"
         elif legacy:
             health = "存在旧版残留"
-        elif installed:
+        elif offline_files:
             health = "v0.4 已就绪" if verified and all((game / n).is_file() for n in MANAGED[:4]) else "存在旧版残留"
-        elif verified:
+        elif (game / "bf1.exe").is_file():
             health = "在线纯净态"
         else:
             health = "插件未下载"
         return dict(game_dir=str(game) if game else "", health=health, plugin_ready=verified,
                     missing_files=plugin_missing, legacy=legacy, stash_available=stash,
                     offline_active=bool(game and verified and all((game / n).is_file() for n in MANAGED[:4])),
-                    online_active=bool(game and not installed and not legacy),
-                    client_version="1.0.1", attribution="NKBaa · 向 Misaka_Mikoto_01 与 icarusky 致敬",
+                    online_active=bool(game and not offline_files and not legacy),
+                    client_version="1.0.2", attribution="NKBaa · 向 Misaka_Mikoto_01 与 icarusky 致敬",
                     launch_connected=self.settings.get("connect_direct", False),
+                    launch_mode=self.settings.get("launch_mode", "offline"),
                     active_server=self.settings.get("active_server", ""))
 
     def deploy(self, job):

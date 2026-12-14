@@ -5,6 +5,8 @@ import os
 import subprocess
 from ctypes import wintypes
 
+from .mode_manager import MANAGED
+
 
 class ProcessManager:
     def __init__(self, mode, settings, servers, log):
@@ -20,10 +22,28 @@ class ProcessManager:
         running, result = self.mode.running()
         return {"running": running, "pid": result[0][0] if result else None, "can_stop": False}
 
-    def launch(self, connected=False):
+    def launch(self, connected=False, launch_mode="offline"):
+        if launch_mode not in ("offline", "official"):
+            raise ValueError("不支持的启动方式")
         if self.status()["running"]:
             raise ValueError("游戏已经运行")
         game = self.mode.game_dir()
+        if launch_mode == "official":
+            if not (game / "bf1.exe").is_file():
+                raise ValueError("未找到官方 bf1.exe，请等待游戏下载完成或重新选择游戏目录")
+            if self.mode.journal.exists() or self.mode.legacy_files() or any((game / name).exists() for name in MANAGED[:4]):
+                raise ValueError("请先在模式切换页切换为正版在线模式并处理旧版残留")
+            # Steam owns authentication for installations in a Steam library.
+            manifest = game.parent.parent / "appmanifest_1238840.acf"
+            if manifest.is_file():
+                try:
+                    os.startfile("steam://rungameid/1238840")
+                except OSError:
+                    self.process = subprocess.Popen([str(game / "bf1.exe")], cwd=game, shell=False)
+            else:
+                self.process = subprocess.Popen([str(game / "bf1.exe")], cwd=game, shell=False)
+            self.log("已请求官方启动，请在 Steam / EA app 中完成登录")
+            return self.status()
         verified, missing = self.mode.downloader.verified_payload()
         if not verified:
             raise ValueError("插件文件校验未通过，请重新导入或下载：" + ", ".join(missing))

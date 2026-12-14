@@ -76,6 +76,7 @@ class Service:
 
     def config_status(self):
         return {**self.config.read(), "storage": self.storage.status(),
+                "launch_mode": self.settings.get("launch_mode", "offline"),
                 "game_dir": bool(self.mode.game_dir(optional=True))}
 
     def chooser(self, kind, filters=(), filename=""):
@@ -145,7 +146,19 @@ class Service:
         subprocess.Popen(["notepad.exe", str(path)])
 
     def launch(self, payload):
-        return self.process.launch(bool(payload.get("connected", self.settings.get("connect_direct", False))))
+        # Explicit server connections retain the existing private-server API.
+        launch_mode = payload.get("launch_mode", "offline" if "connected" in payload else self.settings.get("launch_mode", "offline"))
+        return self.process.launch(bool(payload.get("connected", self.settings.get("connect_direct", False))), launch_mode)
+
+    def save_config(self, payload):
+        values = dict(payload)
+        launch_mode = values.pop("launch_mode", None)
+        if launch_mode is not None and launch_mode not in ("offline", "official"):
+            raise ValueError("不支持的启动方式")
+        self.config.save(values)
+        if launch_mode is not None:
+            self.settings.set(launch_mode=launch_mode)
+        return self.config_status()
 
     def save_player(self, payload):
         fields = {key: payload[key] for key in ("Name", "UnlockAll") if key in payload}
@@ -181,7 +194,7 @@ class Service:
             "/api/preset/apply": lambda: self.config.preset(body["index"]),
             "/api/launch/start": lambda: self.launch(body), "/api/launch/stop": self.process.stop,
             "/api/player/save": lambda: self.save_player(body),
-            "/api/config/save": lambda: self.config.save(body), "/api/config/recommended": self.config.recommended,
+            "/api/config/save": lambda: self.save_config(body), "/api/config/recommended": self.config.recommended,
             "/api/config/open-file": self.open_config,
             "/api/mode/open-dir": lambda: os.startfile(self.mode.game_dir()),
             "/api/db/backup": self.storage.backup, "/api/db/restore": lambda: self.storage.replace(body["backup"]),
